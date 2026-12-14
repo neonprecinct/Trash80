@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trash80</title>
+<link rel="stylesheet" href="style.css?v=8">
+</head>
+<body>
+<header class="bar">
+  <div class="brand">Trash80</div>
+  <label>Machine
+    <select id="machine">
+      <option value="1">Model I Level II</option>
+      <option value="3">Model III</option>
+      <option value="4">Model 4</option>
+    </select>
+  </label>
+  <label>Memory
+    <select id="memory">
+      <option value="16">16K</option>
+      <option value="48" selected>48K</option>
+      <option value="64">64K</option>
+      <option value="128">128K</option>
+    </select>
+  </label>
+  <label class="check"><input id="fdc" type="checkbox"> Floppy</label>
+  <label class="check"><input id="fast" type="checkbox" checked> Fast tape</label>
+  <button id="power" type="button">Power on</button>
+  <button id="tape" type="button">Mount Convoy tape</button>
+  <button id="cpm" type="button">Mount CP/M</button>
+  <button id="lsdos" type="button">Mount LS-DOS</button>
+  <button id="turbo" type="button" aria-pressed="false">Turbo off</button>
+  <button id="crt" type="button">CRT Full</button>
+  <button id="keys-toggle" type="button" aria-pressed="true">Keyboard</button>
+  <button id="zoom-out" type="button" title="Shrink the monitor (Ctrl −)">−</button>
+  <button id="zoom-fit" type="button" title="Fit the monitor to the window (Ctrl 0)">Fit window</button>
+  <button id="zoom-in" type="button" title="Enlarge the monitor (Ctrl +)">+</button>
+  <button id="adjustbtn" type="button" aria-pressed="false">Adjust</button>
+  <button id="tunebtn" type="button">Tune</button>
+  <button id="pickbtn" type="button">Open a file…</button>
+  <button id="helpbtn" type="button">Help</button>
+  <input id="pick" type="file" accept=".cas,.dsk,.rom,.iii,.zip" hidden>
+</header>
+<p id="status" class="status">Loading emulator…</p>
+<p id="file-banner" class="banner" hidden>
+  This page was opened as a file, so the emulator cannot load.
+  In this folder run <code>python3 serve.py</code> and open
+  <a href="http://127.0.0.1:8765/">http://127.0.0.1:8765/</a>.
+</p>
+<script>
+if (location.protocol === "file:") {
+  var fileBanner = document.getElementById("file-banner");
+  if (fileBanner) fileBanner.hidden = false;
+  var fileStatus = document.getElementById("status");
+  if (fileStatus) fileStatus.textContent = "Opened as a file. Run python3 serve.py and open http://127.0.0.1:8765/.";
+}
+</script>
+<div id="adjust" class="adjust" hidden>
+  <div class="screws">
+    <div class="screw">
+      <button type="button" class="knob" id="knob-h" aria-label="Horizontal position"><i></i></button>
+      <span>H-POS</span>
+      <b id="read-h">0</b>
+    </div>
+    <div class="screw">
+      <button type="button" class="knob" id="knob-v" aria-label="Vertical position"><i></i></button>
+      <span>V-POS</span>
+      <b id="read-v">0</b>
+    </div>
+    <div class="screw">
+      <button type="button" class="knob" id="knob-curve" aria-label="Curvature"><i></i></button>
+      <span>CURVE</span>
+      <b id="read-curve">30</b>
+    </div>
+  </div>
+  <button id="adjust-reset" type="button">Reset</button>
+</div>
+<div id="tune" class="tune" hidden>
+  <label>Mask <input id="knob-mask" type="range" min="0" max="100" value="100"></label>
+  <label>Glow <input id="knob-glow" type="range" min="0" max="100" value="100"></label>
+  <label>Static <input id="knob-noise" type="range" min="0" max="100" value="100"></label>
+  <label>Fringe <input id="knob-fringe" type="range" min="0" max="100" value="100"></label>
+  <label>Dust <input id="knob-dust" type="range" min="0" max="100" value="35"></label>
+</div>
+<div id="drop" class="drop" hidden>Drop a .rom, .cas, or .dsk</div>
+<main class="stage">
+  <div class="tube-wrap">
+    <canvas id="tube"></canvas>
+  </div>
+  <div id="keys" class="keys"></div>
+</main>
+<canvas id="canvas" width="16" height="16" aria-hidden="true"></canvas>
+<pre id="screen-dump" class="screen-dump" aria-hidden="true"></pre>
+<aside id="help" class="help" hidden>
+  <div class="help-card">
+    <header>
+      <h2>North Atlantic Convoy Raider</h2>
+      <button id="helpclose" type="button">Close</button>
+    </header>
+    <p>Avalon Hill Microcomputer Games, 1980. Model I Level II BASIC. The page does not type for you.</p>
+    <h3>Start</h3>
+    <ol>
+      <li>Model I, floppy off. Power on. The ROM prints <em>MEMORY SIZE?</em></li>
+      <li>Press ENTER.</li>
+      <li>Mount the Convoy tape. It rewinds when it is inserted.</li>
+      <li>Type <em>CLOAD</em> and press ENTER. Wait until the ROM prints READY again.</li>
+      <li>Type <em>RUN</em> and press ENTER.</li>
+    </ol>
+    <h3>Orders, from the 1980 manual</h3>
+    <ul>
+      <li>At <em>COMMAND?</em> type <em>H</em> and ENTER to set a heading, then the hours to sail. Headings are 0 north, 90 east, 180 south, 270 west. A number alone keeps the current heading for that many hours.</li>
+      <li>Hold the space bar to interrupt a move.</li>
+      <li>Night is 2100 to 0400. The plot uses a dot for empty sea and * for a ship.</li>
+      <li>At the first <em>TARGET SHIP?</em>, ENTER with nothing typed attempts to withdraw. A letter is the ship's initial: H Hood, K King George V, P Prince of Wales, R Rodney. After a name the program did not recognise, a blank ENTER repeats that name. That is the cassette program.</li>
+    </ul>
+    <h3>Model 4</h3>
+    <p>128K, floppy on. Mount CP/M (or LS-DOS) and power on, or press Power on again to reset onto the disk. CP/M prints A&gt;. Type DIR. LS-DOS asks for the date and the time first. Model III mode on a Model 4: floppy off, power on, ENTER at Cass?, ENTER at Memory Size?, then CLOAD and RUN. Leave Turbo off for that pulse-timed load.</p>
+    <h3>Where the files come from</h3>
+    <p>The Z80 runs in this browser. A static host is enough. The Level II ROM, the Model III and Model 4 ROMs, North Atlantic Convoy Raider, and the Montezuma Micro CP/M disk are copyrighted and are not stored in this site. Those archives do not send CORS headers, so the page cannot download them by itself. Drop a <em>.rom</em>, <em>.cas</em>, or <em>.dsk</em> onto the desk, or use Open a file. The same files are kept in this browser for the next visit. An optional <em>/fetch</em> proxy (web/serve.py) can pull the allow-listed archive URLs when you want one-click fetch. The site does not need it.</p>
+  </div>
+</aside>
+<script src="dist/trs.js?v=8"></script>
+<script type="module" src="app.js?v=8"></script>
+</body>
+</html>
